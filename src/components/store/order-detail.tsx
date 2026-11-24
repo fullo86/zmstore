@@ -1,10 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, MapPin, Package, Truck, Clock3 } from "lucide-react";
 import type { Order } from "@/models";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/store/order-badges";
 import { CancelOrderButton } from "@/components/store/cancel-order-button";
 import { buttonVariants } from "@/components/ui/button";
+import { SafeImage } from "@/components/ui/safe-image";
 import { cn, courierName, formatDateTime, formatRupiah, toNumber } from "@/lib/utils";
 
 export function OrderDetail({ order, canCancel }: { order: Order; canCancel: boolean }) {
@@ -38,7 +38,7 @@ export function OrderDetail({ order, canCancel }: { order: Order; canCancel: boo
             {order.items?.map((item) => (
               <div key={item.id} className="flex gap-4 px-6 py-4">
                 <div className="relative size-16 shrink-0 overflow-hidden bg-sand">
-                  {item.image && <Image src={item.image} alt={item.product_name} fill sizes="64px" className="object-cover" />}
+                  {item.image && <SafeImage src={item.image} alt={item.product_name} fill sizes="64px" className="object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{item.product_name}</p>

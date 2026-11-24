@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/models";
 import { Badge } from "@/components/ui/badge";
+import { SafeImage } from "@/components/ui/safe-image";
 import { Price } from "@/components/store/price";
 import { RatingStars } from "@/components/store/rating-stars";
 
@@ -12,7 +12,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     <article className="group relative flex flex-col">
       <Link href={`/product/${product.slug}`} className="relative block aspect-[3/4] overflow-hidden bg-sand">
         {image ? (
-          <Image
+          <SafeImage
             src={image}
             alt={product.name}
             fill

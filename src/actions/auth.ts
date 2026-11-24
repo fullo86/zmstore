@@ -8,7 +8,8 @@ import {
   createSession, destroySession, getCurrentUser,
 } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, ipRateKey, resetRateLimit } from "@/lib/rate-limit";
+import { requestIp, tooManyRequestsMessage } from "@/lib/request-context";
 import {
   loginSchema, registerSchema, forgotPasswordSchema, resetPasswordSchema, formatZodError,
 } from "@/lib/validations";
@@ -36,7 +37,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
 
   const limit = checkRateLimit(`login:${parsed.data.email}`, 8, 10 * 60_000);
   if (!limit.allowed) {
-    return { ok: false, message: `Terlalu banyak percobaan. Coba lagi dalam ${limit.retryAfterSeconds} detik.` };
+    return { ok: false, message: tooManyRequestsMessage(limit.retryAfterSeconds) };
   }
 
   const user = await User.findOne({
@@ -44,6 +45,13 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
     include: [{ model: Role, as: "role" }],
   });
   if (!user || !(await verifyPassword(parsed.data.password, user.password_hash))) {
+    // Only failed attempts consume the IP budget, so shared/CGNAT addresses
+    // are not penalised by legitimate logins.
+    const ip = await requestIp();
+    const ipLimit = checkRateLimit(ipRateKey("login-ip", ip), 30, 10 * 60_000);
+    if (!ipLimit.allowed) {
+      return { ok: false, message: tooManyRequestsMessage(ipLimit.retryAfterSeconds) };
+    }
     return { ok: false, message: "Email atau password salah." };
   }
   if (user.status !== "active") {
@@ -70,6 +78,14 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     confirm_password: field(formData, "confirm_password"),
   });
   if (!parsed.success) return { ok: false, errors: formatZodError(parsed.error) };
+
+  const ip = await requestIp();
+  const ipLimit = checkRateLimit(ipRateKey("register-ip", ip), 30, 60 * 60_000);
+  const emailLimit = checkRateLimit(`register:${parsed.data.email}`, 5, 60 * 60_000);
+  if (!ipLimit.allowed || !emailLimit.allowed) {
+    const retryAfter = Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds);
+    return { ok: false, message: tooManyRequestsMessage(retryAfter, "minutes") };
+  }
 
   const existing = await User.findOne({ where: { email: parsed.data.email } });
   if (existing) return { ok: false, errors: { email: "Email sudah terdaftar." } };
@@ -106,7 +122,12 @@ export async function forgotPasswordAction(_prev: ActionState, formData: FormDat
   if (!parsed.success) return { ok: false, errors: formatZodError(parsed.error) };
 
   const limit = checkRateLimit(`forgot:${parsed.data.email}`, 3, 15 * 60_000);
-  if (!limit.allowed) return { ok: false, message: "Terlalu banyak permintaan. Coba lagi nanti." };
+  const ip = await requestIp();
+  const ipLimit = checkRateLimit(ipRateKey("forgot-ip", ip), 10, 15 * 60_000);
+  if (!limit.allowed || !ipLimit.allowed) {
+    const retryAfter = Math.max(limit.retryAfterSeconds, ipLimit.retryAfterSeconds);
+    return { ok: false, message: tooManyRequestsMessage(retryAfter) };
+  }
 
   const user = await User.findOne({ where: { email: parsed.data.email } });
   const generic = {
@@ -154,6 +175,12 @@ export async function resetPasswordAction(_prev: ActionState, formData: FormData
     confirm_password: field(formData, "confirm_password"),
   });
   if (!parsed.success) return { ok: false, errors: formatZodError(parsed.error) };
+
+  const ip = await requestIp();
+  const ipLimit = checkRateLimit(ipRateKey("reset-password-ip", ip), 10, 15 * 60_000);
+  if (!ipLimit.allowed) {
+    return { ok: false, message: tooManyRequestsMessage(ipLimit.retryAfterSeconds) };
+  }
 
   const hash = createHash("sha256").update(parsed.data.token).digest("hex");
   const user = await User.findOne({

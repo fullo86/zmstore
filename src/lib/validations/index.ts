@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSafeImageSource } from "@/lib/image-path";
 
 const email = z.string().trim().toLowerCase().email("Format email tidak valid").max(190);
 const phone = z.string().trim().min(8, "Nomor telepon minimal 8 digit").max(20).regex(/^[0-9+\-\s()]+$/, "Nomor telepon tidak valid");
@@ -8,6 +9,15 @@ const password = z
   .max(72, "Password maksimal 72 karakter")
   .regex(/[A-Za-z]/, "Password harus mengandung huruf")
   .regex(/[0-9]/, "Password harus mengandung angka");
+
+/**
+ * Accepts images stored locally ("/uploads/...") or absolute https URLs.
+ * External links from the existing seed/Cloudinary data stay valid.
+ */
+const imageSource = z
+  .string()
+  .trim()
+  .refine((value) => isSafeImageSource(value), "Gambar harus berupa path /uploads/... atau URL https yang valid");
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, "Nama minimal 2 karakter").max(120),
@@ -104,7 +114,7 @@ export const categorySchema = z.object({
   name: z.string().trim().min(2).max(120),
   slug: z.string().trim().max(150).optional().or(z.literal("")),
   parent_id: z.string().optional().or(z.literal("")),
-  image: z.string().url().optional().or(z.literal("")),
+  image: imageSource.optional().or(z.literal("")),
   description: z.string().trim().max(2000).optional().or(z.literal("")),
   display_order: z.coerce.number().int().min(0).default(0),
   is_active: z.coerce.boolean().optional().default(true),
@@ -113,7 +123,7 @@ export const categorySchema = z.object({
 export const brandSchema = z.object({
   name: z.string().trim().min(2).max(120),
   slug: z.string().trim().max(150).optional().or(z.literal("")),
-  logo: z.string().url().optional().or(z.literal("")),
+  logo: imageSource.optional().or(z.literal("")),
   description: z.string().trim().max(2000).optional().or(z.literal("")),
   is_active: z.coerce.boolean().optional().default(true),
 });
@@ -138,8 +148,8 @@ export const bannerSchema = z.object({
   title: z.string().trim().min(2).max(190),
   subtitle: z.string().trim().max(255).optional().or(z.literal("")),
   description: z.string().trim().max(2000).optional().or(z.literal("")),
-  image: z.string().url("URL gambar tidak valid"),
-  mobile_image: z.string().url().optional().or(z.literal("")),
+  image: imageSource,
+  mobile_image: imageSource.optional().or(z.literal("")),
   cta_text: z.string().trim().max(60).optional().or(z.literal("")),
   cta_url: z.string().trim().max(500).optional().or(z.literal("")),
   badge: z.string().trim().max(60).optional().or(z.literal("")),

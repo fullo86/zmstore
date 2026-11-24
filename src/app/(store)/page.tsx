@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Truck, ShieldCheck, RefreshCcw, Sparkles } from "lucide-react";
 import { Op } from "sequelize";
@@ -9,6 +8,7 @@ import { getActiveCouponsForDisplay } from "@/services/coupon.service";
 import { ProductGrid } from "@/components/store/product-card";
 import { NewsletterForm } from "@/components/store/newsletter-form";
 import { buttonVariants } from "@/components/ui/button";
+import { SafeImage } from "@/components/ui/safe-image";
 import { cn, formatRupiah } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -72,7 +72,7 @@ export default async function HomePage() {
 
           <div className="relative order-1 h-[26rem] lg:order-2 lg:h-[40rem] lg:translate-x-8">
             <div className="absolute inset-0 lg:left-10">
-              <Image
+              <SafeImage
                 src={hero?.image ?? "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1400&q=85"}
                 alt={hero?.title ?? "Koleksi ZMSTORE"}
                 fill
@@ -128,7 +128,7 @@ export default async function HomePage() {
               className={cn("group relative overflow-hidden bg-sand", index === 0 ? "col-span-2 row-span-2 aspect-[4/3] lg:aspect-auto" : "aspect-[4/5]")}
             >
               {category.image && (
-                <Image src={category.image} alt={category.name} fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                <SafeImage src={category.image} alt={category.name} fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-5 text-cream">
@@ -159,7 +159,7 @@ export default async function HomePage() {
       <section className="bg-ink text-cream">
         <div className="container-page grid items-center gap-10 py-16 lg:grid-cols-[1.1fr_1fr] lg:py-20">
           <div className="relative aspect-[16/10] overflow-hidden">
-            {promo?.image && <Image src={promo.image} alt={promo.title} fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" />}
+            {promo?.image && <SafeImage src={promo.image} alt={promo.title} fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" />}
           </div>
           <div>
             <p className="label-overline text-gold">{promo?.badge ?? "Editor's Picks"}</p>
@@ -191,7 +191,7 @@ export default async function HomePage() {
           </div>
 
           <aside className="relative flex min-h-[30rem] flex-col justify-end overflow-hidden bg-sand p-7">
-            {secondPromo?.image && <Image src={secondPromo.image} alt={secondPromo.title} fill sizes="(max-width: 1024px) 100vw, 33vw" className="object-cover" />}
+            {secondPromo?.image && <SafeImage src={secondPromo.image} alt={secondPromo.title} fill sizes="(max-width: 1024px) 100vw, 33vw" className="object-cover" />}
             <div className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/10 to-transparent" />
             <div className="relative text-cream">
               <p className="label-overline text-gold">{secondPromo?.badge ?? "Bags"}</p>

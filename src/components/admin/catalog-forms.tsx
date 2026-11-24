@@ -6,6 +6,7 @@ import { saveProductAction, saveVariantAction, saveCategoryAction, saveBrandActi
 import { initialActionState } from "@/actions/types";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { FormAlert, FieldError } from "@/components/ui/form-alert";
+import { ImageUpload } from "@/components/admin/image-upload";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -136,16 +137,14 @@ export function ProductForm({
         <FieldError message={state?.errors?.description} />
       </div>
       <div>
-        <Label>URL gambar (satu per baris)</Label>
-        <Textarea
+        <ImageUpload
           name="images"
+          multiple
+          maxFiles={10}
+          label="Gambar produk"
           defaultValue={product?.images ?? ""}
-          className="mt-1.5 font-mono text-xs"
-          rows={4}
-          placeholder={"https://contoh.com/gambar-1.jpg\nhttps://contoh.com/gambar-2.jpg"}
+          error={state?.errors?.images}
         />
-        <p className="mt-1 text-[0.65rem] text-muted">Gambar pertama menjadi gambar utama. Gunakan URL Cloudinary/Unsplash yang valid.</p>
-        <FieldError message={state?.errors?.images} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -290,9 +289,12 @@ export function CategoryForm({
           <Input name="display_order" type="number" min={0} defaultValue={category?.display_order ?? 0} className="mt-1.5" />
         </div>
         <div className="sm:col-span-2">
-          <Label>URL gambar</Label>
-          <Input name="image" type="url" defaultValue={category?.image ?? ""} className="mt-1.5" placeholder="https://…" />
-          <FieldError message={state?.errors?.image} />
+          <ImageUpload
+            name="image"
+            label="Gambar kategori"
+            defaultValue={category?.image ?? ""}
+            error={state?.errors?.image}
+          />
         </div>
         <div className="sm:col-span-2">
           <Label>Deskripsi</Label>
@@ -345,9 +347,12 @@ export function BrandForm({ brand, onDone }: { brand?: BrandFormValues; onDone?:
           <Input name="slug" defaultValue={brand?.slug} className="mt-1.5" />
         </div>
         <div className="sm:col-span-2">
-          <Label>URL logo</Label>
-          <Input name="logo" type="url" defaultValue={brand?.logo ?? ""} className="mt-1.5" />
-          <FieldError message={state?.errors?.logo} />
+          <ImageUpload
+            name="logo"
+            label="Logo brand"
+            defaultValue={brand?.logo ?? ""}
+            error={state?.errors?.logo}
+          />
         </div>
         <div className="sm:col-span-2">
           <Label>Deskripsi</Label>

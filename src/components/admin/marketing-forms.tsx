@@ -6,6 +6,7 @@ import { saveCouponAction, saveBannerAction } from "@/actions/admin/marketing";
 import { initialActionState } from "@/actions/types";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { FormAlert, FieldError } from "@/components/ui/form-alert";
+import { ImageUpload } from "@/components/admin/image-upload";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -153,14 +154,20 @@ export function BannerForm({ banner, onDone }: { banner?: BannerFormValues; onDo
           </Select>
         </div>
         <div className="sm:col-span-2">
-          <Label>URL gambar</Label>
-          <Input name="image" type="url" defaultValue={banner?.image} required className="mt-1.5" placeholder="https://…" />
-          <FieldError message={state?.errors?.image} />
+          <ImageUpload
+            name="image"
+            label="Gambar banner"
+            defaultValue={banner?.image ?? ""}
+            error={state?.errors?.image}
+          />
         </div>
         <div className="sm:col-span-2">
-          <Label>URL gambar mobile (opsional)</Label>
-          <Input name="mobile_image" type="url" defaultValue={banner?.mobile_image ?? ""} className="mt-1.5" />
-          <FieldError message={state?.errors?.mobile_image} />
+          <ImageUpload
+            name="mobile_image"
+            label="Gambar banner mobile (opsional)"
+            defaultValue={banner?.mobile_image ?? ""}
+            error={state?.errors?.mobile_image}
+          />
         </div>
         <div>
           <Label>Badge / label kecil</Label>

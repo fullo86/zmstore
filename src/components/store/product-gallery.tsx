@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { SafeImage } from "@/components/ui/safe-image";
 
 export function ProductGallery({ images, name }: { images: { id: number; url: string; alt: string | null }[]; name: string }) {
   const [active, setActive] = useState(0);
@@ -20,12 +20,12 @@ export function ProductGallery({ images, name }: { images: { id: number; url: st
             className={cn("relative aspect-[4/5] w-16 shrink-0 overflow-hidden border bg-sand", active === index ? "border-ink" : "border-transparent opacity-70 hover:opacity-100")}
             aria-label={`Lihat gambar ${index + 1}`}
           >
-            <Image src={image.url} alt={image.alt ?? `${name} ${index + 1}`} fill sizes="80px" className="object-cover" />
+            <SafeImage src={image.url} alt={image.alt ?? `${name} ${index + 1}`} fill sizes="80px" className="object-cover" />
           </button>
         ))}
       </div>
       <div className="relative order-1 aspect-[4/5] overflow-hidden bg-sand sm:order-2">
-        <Image src={images[active].url} alt={images[active].alt ?? name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+        <SafeImage src={images[active].url} alt={images[active].alt ?? name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
       </div>
     </div>
   );

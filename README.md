@@ -23,7 +23,7 @@ All UI copy is in **Indonesian** and all prices are in **IDR (Rp)**.
 | Auth | Custom JWT session cookie (`jose`), bcryptjs |
 | Payments | **Midtrans Core API only** (`/v2` charge, status, cancel, refund, card register) |
 | Shipping | RajaOngkir (Komerce V2 API) with optional local mock for development |
-| Media | Cloudinary (optional upload helper) |
+| Media | Local uploads (`storage/uploads`), optional Cloudinary helper |
 | Email | Nodemailer (`nodemailer`), inline-CSS HTML templates, optional SMTP |
 | State | Zustand (cart/wishlist UI), server-side cart source of truth |
 | Tests | Vitest |
@@ -241,8 +241,10 @@ CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 ```
-Product/banner images currently accept URLs; the Cloudinary helper is available for
-server-side uploads and defaults to the `zmstore/products` folder.
+Product, banner, category, and brand images are uploaded by admins and stored locally
+under `storage/uploads/<folder>/` (outside `public/`, served by `/uploads/[...path]`).
+The folder must be writable and backed up. The Cloudinary env vars remain optional for
+the existing helper; the admin upload UI does not require Cloudinary.
 
 ### 6.4 Email / SMTP (Nodemailer)
 Email is optional. Without SMTP credentials the app still works: in development
@@ -313,6 +315,10 @@ It is safe to call concurrently: expiry and reminders are idempotent.
 - Checkout recalculates product prices, coupon discount, shipping cost, tax, and totals
   server-side inside a Sequelize transaction with row locks to prevent overselling.
 - Midtrans webhook signature uses constant-time comparison and validates the gross amount.
+- Rate limiting (`src/lib/rate-limit.ts`) protects login, registration, password reset,
+  email verification resends, newsletter/review submissions, the Midtrans webhook, and
+  payment-status polling. Keys combine client IP with email/user where relevant. The
+  default store is in-memory (single instance); use Redis for multiple instances.
 - Activity log records admin actions (actor, action, subject, IP, user agent).
 
 ---

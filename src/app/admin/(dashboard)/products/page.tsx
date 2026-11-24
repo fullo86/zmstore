@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { Op } from "sequelize";
@@ -11,6 +10,7 @@ import { AdminActionButton } from "@/components/admin/action-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SafeImage } from "@/components/ui/safe-image";
 import { Select } from "@/components/ui/select";
 import { cn, formatNumber, formatRupiah } from "@/lib/utils";
 
@@ -95,7 +95,7 @@ export default async function AdminProductsPage({
                     <div className="flex items-center gap-3">
                       <div className="relative size-11 shrink-0 overflow-hidden bg-sand">
                         {product.images?.[0]?.url ? (
-                          <Image src={product.images[0].url} alt={product.name} fill sizes="44px" className="object-cover" />
+                          <SafeImage src={product.images[0].url} alt={product.name} fill sizes="44px" className="object-cover" />
                         ) : null}
                       </div>
                       <div className="min-w-0">

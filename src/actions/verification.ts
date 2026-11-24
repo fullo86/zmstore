@@ -1,7 +1,8 @@
 "use server";
 
 import { getCurrentUser } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, ipRateKey } from "@/lib/rate-limit";
+import { requestIp, tooManyRequestsMessage } from "@/lib/request-context";
 import { sendVerificationEmail } from "@/services/verification.service";
 import type { ActionState } from "@/actions/types";
 
@@ -11,10 +12,12 @@ export async function resendVerificationAction(): Promise<ActionState> {
   if (user.emailVerified) return { ok: true, message: "Email kamu sudah terverifikasi." };
 
   const limit = checkRateLimit(`verify:${user.id}`, 3, 15 * 60_000);
-  if (!limit.allowed) {
+  const ip = await requestIp();
+  const ipLimit = checkRateLimit(ipRateKey("verify-ip", ip), 10, 15 * 60_000);
+  if (!limit.allowed || !ipLimit.allowed) {
     return {
       ok: false,
-      message: `Terlalu banyak permintaan. Coba lagi dalam ${Math.ceil(limit.retryAfterSeconds / 60)} menit.`,
+      message: tooManyRequestsMessage(Math.max(limit.retryAfterSeconds, ipLimit.retryAfterSeconds), "minutes"),
     };
   }
 

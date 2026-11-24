@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, MapPin, Truck, CreditCard, History, User, Wallet } from "lucide-react";
@@ -7,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getOrderById } from "@/services/order.service";
 import { cancelOrderAdminAction, verifyPaymentAction } from "@/actions/admin/orders";
 import { PageHeader } from "@/components/admin/admin-ui";
+import { SafeImage } from "@/components/ui/safe-image";
 import { OrderStatusForm, ShipmentForm, RefundForm } from "@/components/admin/order-forms";
 import { AdminActionButton } from "@/components/admin/action-button";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/store/order-badges";
@@ -62,7 +62,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
               {(order.items ?? []).map((item) => (
                 <div key={item.id} className="flex gap-3 px-5 py-3">
                   <div className="relative size-14 shrink-0 overflow-hidden bg-sand">
-                    {item.image ? <Image src={item.image} alt={item.product_name} fill sizes="56px" className="object-cover" /> : null}
+                    {item.image ? <SafeImage src={item.image} alt={item.product_name} fill sizes="56px" className="object-cover" /> : null}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{item.product_name}</p>

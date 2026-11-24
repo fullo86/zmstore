@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Plus } from "lucide-react";
 import { Brand, Product } from "@/models";
 import { requireAdmin } from "@/lib/auth";
@@ -8,6 +7,7 @@ import { PageHeader, TableShell } from "@/components/admin/admin-ui";
 import { BrandForm } from "@/components/admin/catalog-forms";
 import { AdminActionButton } from "@/components/admin/action-button";
 import { Badge } from "@/components/ui/badge";
+import { SafeImage } from "@/components/ui/safe-image";
 
 export const metadata: Metadata = { title: "Brand" };
 export const dynamic = "force-dynamic";
@@ -49,7 +49,7 @@ export default async function AdminBrandsPage() {
               <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
                   <div className="relative size-9 shrink-0 overflow-hidden bg-sand">
-                    {brand.logo ? <Image src={brand.logo} alt={brand.name} fill sizes="36px" className="object-contain p-1" /> : null}
+                    {brand.logo ? <SafeImage src={brand.logo} alt={brand.name} fill sizes="36px" className="object-contain p-1" /> : null}
                   </div>
                   <div>
                     <p className="text-xs font-semibold">{brand.name}</p>

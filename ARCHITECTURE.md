@@ -189,6 +189,15 @@ service/action ──commit──▶ queueOrderEmail()/queueMail()
 - Verification: raw token sent by email; only its SHA-256 hash is stored (24h, single use).
   Password reset tokens are hashed with a 1h expiry and produce a password-changed email.
 
+### 4.7 Rate limiting
+`src/lib/rate-limit.ts` exposes a small in-memory sliding-window counter
+(`checkRateLimit`) plus `getClientIp`/`ipRateKey`. It is applied to login, register,
+forgot/reset password, resend verification, newsletter subscribe/unsubscribe, review
+submission, the Midtrans webhook (300/min/IP), and payment-status polling (120/min/IP).
+Keys combine the client IP with email, user id, or product where useful. The store is
+per Node process; multi-instance deployments should swap it for Redis behind the same
+functions.
+
 ## 5. API Routes
 
 | Route | Purpose |
@@ -199,6 +208,9 @@ service/action ──commit──▶ queueOrderEmail()/queueMail()
 | `POST /api/shipping/rates` | Shipping cost calculation |
 | `GET /api/admin/reports/export` | CSV export (sales / products), permission-gated |
 | `GET/POST /api/cron/payments` | Expire stale payments + send reminders (Bearer `CRON_SECRET`) |
+
+Webhook and payment-status routes return HTTP 429 with `Retry-After` when their
+per-IP rate limit is exceeded.
 
 ## 6. Rendering & Caching
 - All dynamic storefront/admin pages declare `dynamic = "force-dynamic"` because they

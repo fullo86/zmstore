@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Check, Loader2, MapPin, Search, Store, Truck, TicketPercent } from "lucide-react";
 import { toast } from "sonner";
@@ -9,6 +8,7 @@ import { placeOrderAction, applyCouponAction } from "@/actions/checkout";
 import { initialActionState } from "@/actions/types";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { FormAlert, FieldError } from "@/components/ui/form-alert";
+import { SafeImage } from "@/components/ui/safe-image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -375,7 +375,7 @@ export function CheckoutForm({
           {lines.map((line) => (
             <div key={line.key} className="flex gap-3 py-3">
               <div className="relative size-14 shrink-0 overflow-hidden bg-sand">
-                {line.image && <Image src={line.image} alt={line.name} fill sizes="56px" className="object-cover" />}
+                {line.image && <SafeImage src={line.image} alt={line.name} fill sizes="56px" className="object-cover" />}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-medium">{line.name}</p>

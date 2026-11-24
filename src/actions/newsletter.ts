@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { newsletterSchema, formatZodError } from "@/lib/validations";
 import { NewsletterSubscriber } from "@/models";
+import { checkRateLimit, ipRateKey } from "@/lib/rate-limit";
+import { requestIp, tooManyRequestsMessage } from "@/lib/request-context";
 import { getEmailBrand } from "@/lib/email/brand";
 import { newsletterConfirmationEmail } from "@/lib/email/templates/newsletter-confirmation";
 import { queueMail } from "@/lib/mailer";
@@ -12,6 +14,14 @@ import type { ActionState } from "@/actions/types";
 export async function subscribeNewsletterAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = newsletterSchema.safeParse({ email: String(formData.get("email") ?? "") });
   if (!parsed.success) return { ok: false, errors: formatZodError(parsed.error) };
+
+  const ip = await requestIp();
+  const ipLimit = checkRateLimit(ipRateKey("newsletter-ip", ip), 30, 60 * 60_000);
+  const emailLimit = checkRateLimit(`newsletter:${parsed.data.email}`, 3, 60 * 60_000);
+  if (!ipLimit.allowed || !emailLimit.allowed) {
+    const retryAfter = Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds);
+    return { ok: false, message: tooManyRequestsMessage(retryAfter, "minutes") };
+  }
 
   try {
     const [row, created] = await NewsletterSubscriber.findOrCreate({
@@ -47,6 +57,11 @@ export async function subscribeNewsletterAction(_prev: ActionState, formData: Fo
 export async function unsubscribeNewsletterAction(email: string): Promise<ActionState> {
   const parsed = z.string().email().safeParse(email);
   if (!parsed.success) return { ok: false, message: "Email tidak valid." };
+
+  const ip = await requestIp();
+  const ipLimit = checkRateLimit(ipRateKey("unsubscribe-ip", ip), 20, 60 * 60_000);
+  if (!ipLimit.allowed) return { ok: false, message: tooManyRequestsMessage(ipLimit.retryAfterSeconds, "minutes") };
+
   await NewsletterSubscriber.update({ is_active: false }, { where: { email: parsed.data } });
   revalidatePath("/admin/newsletter");
   return { ok: true, message: "Berhenti berlangganan berhasil." };

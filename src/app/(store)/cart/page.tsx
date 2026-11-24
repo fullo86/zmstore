@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ShoppingBag, Truck } from "lucide-react";
 import { getCart } from "@/services/cart.service";
@@ -8,6 +7,7 @@ import { getBestSellers } from "@/services/product.service";
 import { ProductGrid } from "@/components/store/product-card";
 import { CartLineControls } from "@/components/store/cart-line-controls";
 import { buttonVariants } from "@/components/ui/button";
+import { SafeImage } from "@/components/ui/safe-image";
 import { cn, formatRupiah, toNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Keranjang" };
@@ -61,7 +61,7 @@ export default async function CartPage() {
             {cart.lines.map((line) => (
               <div key={line.key} className="flex gap-4 py-5">
                 <Link href={`/product/${line.slug}`} className="relative size-24 shrink-0 overflow-hidden bg-sand sm:size-28">
-                  {line.image ? <Image src={line.image} alt={line.name} fill sizes="112px" className="object-cover" /> : null}
+                  {line.image ? <SafeImage src={line.image} alt={line.name} fill sizes="112px" className="object-cover" /> : null}
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
                   <div className="flex items-start justify-between gap-3">

@@ -35,6 +35,22 @@ export function resetRateLimit(key: string) {
   buckets.delete(key);
 }
 
+/**
+ * Best-effort client IP from proxy headers. Falls back to "local" so the
+ * limiter still works on direct/local connections without a proxy.
+ */
+export function getClientIp(headersLike: { get(name: string): string | null } | null | undefined): string {
+  const forwarded = headersLike?.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (forwarded) return forwarded;
+  const realIp = headersLike?.get("x-real-ip")?.trim();
+  return realIp || "local";
+}
+
+/** Build a consistent rate-limit key for an IP-scoped rule. */
+export function ipRateKey(scope: string, ip: string): string {
+  return `${scope}:${ip || "local"}`;
+}
+
 // Bersihkan bucket kedaluwarsa secara berkala (tanpa menahan proses).
 if (typeof globalThis !== "undefined") {
   const timer = setInterval(() => {

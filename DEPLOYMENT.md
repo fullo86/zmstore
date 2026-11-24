@@ -133,6 +133,17 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now zmstore
 ```
 
+Create a persistent, writable upload directory and keep it outside the release artifact:
+
+```bash
+sudo mkdir -p /var/www/zmstore/storage/uploads
+sudo chown -R www-data:www-data /var/www/zmstore/storage/uploads
+```
+
+On multi-instance or container deployments, mount `storage/uploads` on shared persistent
+storage. The Next.js process writes validated images there at runtime and serves them
+through `/uploads/[...path]`.
+
 ## 5. Reverse Proxy (Nginx)
 
 ```nginx
@@ -149,7 +160,7 @@ server {
     ssl_certificate     /etc/letsencrypt/live/your-domain.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/your-domain.com/privkey.pem;
 
-    client_max_body_size 10m;
+    client_max_body_size 55m;
 
     location / {
         proxy_pass http://127.0.0.1:3000;
@@ -165,6 +176,20 @@ server {
 ```
 
 `X-Forwarded-For` is used by the activity log, so keep it set at the proxy.
+
+`client_max_body_size 55m` matches `experimental.serverActions.bodySizeLimit` in
+`next.config.ts`, which allows a product form with up to 10 images of 5 MB each.
+Lower it only if you also lower the upload limits.
+
+## 5.1 Rate Limiting
+
+Auth actions, newsletter/review submissions, the Midtrans webhook, and payment
+status polling use the in-memory limiter in `src/lib/rate-limit.ts` keyed by
+client IP (`X-Forwarded-For`) and, where relevant, email/user/token. It is
+single-instance only: for multiple app instances or serverless deployments,
+replace the bucket store with a shared backend (for example Redis) behind the
+same `checkRateLimit` API. Keep the proxy header above accurate so all instances
+see the real client IP.
 
 ## 6. Midtrans Go-Live Checklist
 

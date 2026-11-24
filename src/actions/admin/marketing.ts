@@ -6,6 +6,7 @@ import { Coupon, CouponUsage, Banner, Review } from "@/models";
 import { requireAdmin } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
 import { couponSchema, bannerSchema, formatZodError, formDataToObject } from "@/lib/validations";
+import { collectImageEntries, deleteImage, hasImageUploader, isSafeImageSource, saveImage } from "@/lib/upload";
 import { recalculateProductRating } from "@/services/product.service";
 import type { ActionState } from "@/actions/types";
 
@@ -85,16 +86,69 @@ export async function deleteCouponAction(id: number) {
 export async function saveBannerAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireAdmin("banners.manage");
   const id = formData.get("id") ? Number(formData.get("id")) : null;
-  const parsed = bannerSchema.safeParse(formDataToObject(formData));
+
+  const raw = formDataToObject(formData);
+  const uploader = hasImageUploader(formData, "image");
+  const imageEntries = uploader ? collectImageEntries(formData, "image") : [];
+  const mobileEntries = hasImageUploader(formData, "mobile_image")
+    ? collectImageEntries(formData, "mobile_image")
+    : [];
+
+  if (imageEntries.length > 1) return { ok: false, errors: { image: "Maksimal 1 gambar." } };
+  if (mobileEntries.length > 1) return { ok: false, errors: { mobile_image: "Maksimal 1 gambar." } };
+
+  const existingImageEntry = imageEntries.find((entry) => entry.kind === "existing");
+  const fileImageEntry = imageEntries.find((entry) => entry.kind === "file");
+  const existingMobileEntry = mobileEntries.find((entry) => entry.kind === "existing");
+  const fileMobileEntry = mobileEntries.find((entry) => entry.kind === "file");
+
+  if (existingImageEntry?.kind === "existing" && !isSafeImageSource(existingImageEntry.value)) {
+    return { ok: false, errors: { image: "Gambar tidak valid. Gunakan file atau URL https." } };
+  }
+  if (existingMobileEntry?.kind === "existing" && !isSafeImageSource(existingMobileEntry.value)) {
+    return { ok: false, errors: { mobile_image: "Gambar tidak valid. Gunakan file atau URL https." } };
+  }
+
+  const legacyImage = typeof raw.image === "string" ? raw.image : "";
+  const legacyMobileImage = typeof raw.mobile_image === "string" ? raw.mobile_image : "";
+  raw.image = existingImageEntry?.kind === "existing"
+    ? existingImageEntry.value
+    : fileImageEntry?.kind === "file"
+      ? "/uploads/banners/pending.png"
+      : legacyImage;
+  raw.mobile_image = existingMobileEntry?.kind === "existing"
+    ? existingMobileEntry.value
+    : fileMobileEntry?.kind === "file"
+      ? "/uploads/banners/pending.png"
+      : legacyMobileImage;
+
+  if (!raw.image) return { ok: false, errors: { image: "Gambar wajib diunggah atau masukkan URL https." } };
+
+  const parsed = bannerSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: formatZodError(parsed.error) };
   const data = parsed.data;
+
+  let uploadedImage: string | null = null;
+  let uploadedMobileImage: string | null = null;
+  try {
+    if (fileImageEntry?.kind === "file") {
+      uploadedImage = await saveImage(fileImageEntry.file, "banners");
+    }
+    if (fileMobileEntry?.kind === "file") {
+      uploadedMobileImage = await saveImage(fileMobileEntry.file, "banners");
+    }
+  } catch (error) {
+    await Promise.all([uploadedImage, uploadedMobileImage].filter(Boolean).map((path) => deleteImage(path as string)));
+    const message = error instanceof Error ? error.message : "Gagal menyimpan gambar.";
+    return { ok: false, errors: { image: message } };
+  }
 
   const payload = {
     title: data.title,
     subtitle: data.subtitle || null,
     description: data.description || null,
-    image: data.image,
-    mobile_image: data.mobile_image || null,
+    image: uploadedImage ?? data.image,
+    mobile_image: uploadedMobileImage ?? (data.mobile_image || null),
     cta_text: data.cta_text || null,
     cta_url: data.cta_url || null,
     badge: data.badge || null,
@@ -106,19 +160,32 @@ export async function saveBannerAction(_prev: ActionState, formData: FormData): 
     expires_at: formData.get("expires_at") ? new Date(String(formData.get("expires_at"))) : null,
   };
 
+  let saved = false;
   try {
     if (id) {
       const banner = await Banner.findByPk(id);
-      if (!banner) return { ok: false, message: "Banner tidak ditemukan." };
+      if (!banner) {
+        await Promise.all([uploadedImage, uploadedMobileImage].filter(Boolean).map((path) => deleteImage(path as string)));
+        return { ok: false, message: "Banner tidak ditemukan." };
+      }
+      const previousImage = banner.image;
+      const previousMobileImage = banner.mobile_image;
       await banner.update(payload);
+      saved = true;
+      if (previousImage !== payload.image) await deleteImage(previousImage);
+      if (previousMobileImage && previousMobileImage !== payload.mobile_image) await deleteImage(previousMobileImage);
     } else {
       await Banner.create(payload);
+      saved = true;
     }
     await logActivity({ user, action: id ? "banner.update" : "banner.create", subjectType: "banner", subjectId: id, description: `${id ? "Memperbarui" : "Membuat"} banner ${data.title}` });
     revalidatePath("/admin/banners");
     revalidatePath("/");
     return { ok: true, message: `Banner ${id ? "diperbarui" : "dibuat"}.` };
   } catch (error) {
+    if (!saved) {
+      await Promise.all([uploadedImage, uploadedMobileImage].filter(Boolean).map((path) => deleteImage(path as string)));
+    }
     return { ok: false, message: error instanceof Error ? error.message : "Gagal menyimpan banner." };
   }
 }
@@ -138,7 +205,10 @@ export async function deleteBannerAction(id: number) {
   const user = await requireAdmin("banners.manage");
   const banner = await Banner.findByPk(id);
   if (!banner) return { ok: false, message: "Banner tidak ditemukan." };
+  const image = banner.image;
+  const mobileImage = banner.mobile_image;
   await banner.destroy();
+  await Promise.all([deleteImage(image), deleteImage(mobileImage)]);
   await logActivity({ user, action: "banner.delete", subjectType: "banner", subjectId: id, description: `Menghapus banner ${banner.title}` });
   revalidatePath("/admin/banners");
   revalidatePath("/");

@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit, getClientIp, ipRateKey } from "@/lib/rate-limit";
 import { getLatestPayment, getOrderForView } from "@/services/order.service";
 import { syncPaymentStatus } from "@/services/payment.service";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ orderNumber: string }> },
 ) {
+  const ip = getClientIp(request.headers);
+  const limit = checkRateLimit(ipRateKey("payment-status", ip), 120, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+    );
+  }
+
   const { orderNumber } = await params;
   const order = await getOrderForView(orderNumber);
   if (!order) return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });

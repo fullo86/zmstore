@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Trash2 } from "lucide-react";
@@ -12,6 +11,7 @@ import { ProductForm, VariantForm } from "@/components/admin/catalog-forms";
 import { StockAdjustForm } from "@/components/admin/order-forms";
 import { AdminActionButton } from "@/components/admin/action-button";
 import { Badge } from "@/components/ui/badge";
+import { SafeImage } from "@/components/ui/safe-image";
 import { formatRupiah } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Edit Produk" };
@@ -73,7 +73,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
             <div className="mt-3 grid grid-cols-2 gap-2">
               {(product.images ?? []).slice(0, 4).map((image) => (
                 <div key={image.id} className="relative aspect-square overflow-hidden bg-sand">
-                  <Image src={image.url} alt={image.alt ?? product.name} fill sizes="140px" className="object-cover" />
+                  <SafeImage src={image.url} alt={image.alt ?? product.name} fill sizes="140px" className="object-cover" />
                 </div>
               ))}
               {!product.images?.length && <p className="col-span-2 text-xs text-muted">Belum ada gambar.</p>}

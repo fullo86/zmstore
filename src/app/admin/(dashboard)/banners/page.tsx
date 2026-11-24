@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Plus } from "lucide-react";
 import { Banner } from "@/models";
 import { requireAdmin } from "@/lib/auth";
@@ -8,6 +7,7 @@ import { PageHeader } from "@/components/admin/admin-ui";
 import { BannerForm } from "@/components/admin/marketing-forms";
 import { AdminActionButton } from "@/components/admin/action-button";
 import { Badge } from "@/components/ui/badge";
+import { SafeImage } from "@/components/ui/safe-image";
 import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Banner" };
@@ -34,7 +34,7 @@ export default async function AdminBannersPage() {
         {banners.map((banner) => (
           <article key={banner.id} className="border border-ink/10 bg-white">
             <div className="relative aspect-[16/9] overflow-hidden bg-sand">
-              <Image src={banner.image} alt={banner.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
+              <SafeImage src={banner.image} alt={banner.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
               <div className="absolute left-2 top-2 flex gap-1.5">
                 <Badge variant="dark">{POSITION_LABELS[banner.position] ?? banner.position}</Badge>
                 <Badge variant={banner.is_active ? "success" : "default"}>{banner.is_active ? "Aktif" : "Nonaktif"}</Badge>

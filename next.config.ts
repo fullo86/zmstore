@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
     },
   },
   serverExternalPackages: ["sequelize", "mysql2", "bcryptjs"],
+  experimental: {
+    serverActions: {
+      // Allows product uploads: 10 images × 5 MB plus multipart overhead.
+      bodySizeLimit: "55mb",
+    },
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
