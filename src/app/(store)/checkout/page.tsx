@@ -12,10 +12,11 @@ import { toNumber } from "@/lib/utils";
 export const metadata: Metadata = { title: "Checkout" };
 
 export default async function CheckoutPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?redirect=/checkout");
+
   const cart = await getCart();
   if (!cart.lines.length) redirect("/cart");
-
-  const user = await getCurrentUser();
   const [settings, addresses, payment] = await Promise.all([
     getStoreSettings(),
     user ? listUserAddresses(user.id) : Promise.resolve([]),

@@ -13,12 +13,16 @@ export async function addToCartAction(input: {
   quantity?: number;
   redirectTo?: string;
 }): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Silakan masuk terlebih dahulu." };
   const result = await addToCart(input);
   if (result.ok) revalidatePath("/cart");
   return result;
 }
 
 export async function updateCartQuantityAction(productId: number, variantId: number | null, quantity: number): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Silakan masuk terlebih dahulu." };
   const result = await updateCartQuantity(productId, variantId, quantity);
   revalidatePath("/cart");
   revalidatePath("/checkout");
@@ -26,6 +30,8 @@ export async function updateCartQuantityAction(productId: number, variantId: num
 }
 
 export async function removeCartItemAction(productId: number, variantId: number | null): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Silakan masuk terlebih dahulu." };
   const result = await removeCartItem(productId, variantId);
   revalidatePath("/cart");
   revalidatePath("/checkout");

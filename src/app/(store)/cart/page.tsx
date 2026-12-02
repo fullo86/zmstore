@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, ShoppingBag, Truck } from "lucide-react";
 import { getCart } from "@/services/cart.service";
+import { getCurrentUser } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/settings";
 import { getBestSellers } from "@/services/product.service";
 import { ProductGrid } from "@/components/store/product-card";
@@ -13,6 +15,9 @@ import { cn, formatRupiah, toNumber } from "@/lib/utils";
 export const metadata: Metadata = { title: "Keranjang" };
 
 export default async function CartPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?redirect=/cart");
+
   const [cart, settings, recommendations] = await Promise.all([getCart(), getStoreSettings(), getBestSellers(4)]);
   const freeShippingMin = toNumber(settings.free_shipping_min);
   const remaining = Math.max(0, freeShippingMin - cart.subtotal);

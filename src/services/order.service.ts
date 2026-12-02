@@ -44,6 +44,7 @@ export type CreateOrderResult =
 
 export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Login diperlukan untuk checkout." };
   const cart = await getCart();
   if (!cart.lines.length) return { ok: false, message: "Keranjang belanja kosong." };
 

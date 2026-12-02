@@ -90,6 +90,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <AddToCartForm
               productId={product.id}
               basePrice={product.effectivePrice}
+              loggedIn={Boolean(user)}
               variants={variants.map((v) => ({
                 id: v.id,
                 size: v.size,

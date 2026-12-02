@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,12 +23,15 @@ export function AddToCartForm({
   productId,
   basePrice,
   variants,
+  loggedIn,
 }: {
   productId: number;
   basePrice: number;
   variants: ClientVariant[];
+  loggedIn: boolean;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [color, setColor] = useState<string | null>(variants.find((v) => v.stock > 0)?.color ?? variants[0]?.color ?? null);
   const [size, setSize] = useState<string | null>(variants.find((v) => v.stock > 0)?.size ?? variants[0]?.size ?? null);
@@ -63,6 +66,10 @@ export function AddToCartForm({
   }
 
   function submit() {
+    if (!loggedIn) {
+      router.push("/login?redirect=" + encodeURIComponent(pathname));
+      return;
+    }
     startTransition(async () => {
       const result = await addToCartAction({
         productId,

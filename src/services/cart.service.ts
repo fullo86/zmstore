@@ -165,6 +165,9 @@ export async function getCartCount(): Promise<number> {
 }
 
 export async function addToCart(input: { productId: number; variantId?: number | null; quantity?: number }) {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Silakan masuk terlebih dahulu." };
+
   const quantity = Math.max(1, Math.min(MAX_QTY, Math.round(input.quantity ?? 1)));
   const product = await Product.findOne({ where: { id: input.productId, status: "active" } });
   if (!product) return { ok: false, message: "Produk tidak ditemukan atau tidak aktif." };
@@ -178,7 +181,6 @@ export async function addToCart(input: { productId: number; variantId?: number |
   const stock = variant ? variant.stock : product.stock;
   if (stock <= 0) return { ok: false, message: "Stok produk habis." };
 
-  const user = await getCurrentUser();
   if (user) {
     const [cart] = await Cart.findOrCreate({ where: { user_id: user.id }, defaults: { user_id: user.id } });
     const existing = await CartItem.findOne({
@@ -213,6 +215,7 @@ export async function addToCart(input: { productId: number; variantId?: number |
 
 export async function updateCartQuantity(productId: number, variantId: number | null, quantity: number) {
   const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Silakan masuk terlebih dahulu." };
   const qty = Math.max(0, Math.min(MAX_QTY, Math.round(quantity)));
 
   if (user) {
@@ -232,6 +235,8 @@ export async function updateCartQuantity(productId: number, variantId: number | 
 }
 
 export async function removeCartItem(productId: number, variantId: number | null) {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Silakan masuk terlebih dahulu." };
   return updateCartQuantity(productId, variantId, 0);
 }
 

@@ -16,6 +16,9 @@ function field(formData: FormData, key: string) {
 }
 
 export async function placeOrderAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Silakan masuk terlebih dahulu untuk melanjutkan checkout." };
+
   const raw = formDataToObject(formData);
   raw.shipping_method = field(formData, "shipping_method") || "courier";
   raw.save_address = formData.get("save_address") === "on" || formData.get("save_address") === "true";
@@ -69,6 +72,7 @@ export async function applyCouponAction(code: string): Promise<ActionState & { d
   const cart = await getCart();
   if (!cart.lines.length) return { ok: false, message: "Keranjang masih kosong." };
   const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Silakan masuk terlebih dahulu." };
   const result = await validateCoupon(code, cart.subtotal, user?.id);
   return {
     ok: result.valid,
